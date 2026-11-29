@@ -3,7 +3,7 @@
 # =============================================================================
 # This is the SMALL config you hand-write. The generator derives ALL addressing,
 # ports and interfaces, then renders the RouterOS config for every side:
-#   this file --gen-mesh-secrets.py--> secrets/example.sops.yaml (encrypted keys)
+#   this file --gen-mesh-secrets.py--> secrets/my-link.sops.yaml (encrypted keys)
 #             --render-mesh.py-------> deployments/<node>/bootstrap.sensitive.rsc
 #
 # Two locations. Each site has a short identifier (its `color` field — a city name
@@ -27,6 +27,15 @@
 # and if the ether1 cable drops, the site fails over to that Wi-Fi uplink (2.4 GHz /
 # wifi2) and back — the AnchorPoint SSIDs stay on 5 GHz (wifi1). Remove the block for
 # wired-only. (Radio names are hAP ax2; ax3 swaps them — see mesh.wifi_*_iface.)
+#
+# Passwords you TYPE here (each wan_wifi_backup.password, and the duckdns_token) go
+# verbatim into RouterOS "..." strings — the generator adds the quotes, so type the
+# value BARE (no " or ' of your own). Letters, digits and ordinary punctuation are
+# safe; AVOID the three characters that are special inside a RouterOS quoted string
+# and are NOT auto-escaped:   "  (double quote)   $  (variable)   \  (backslash).
+# A Wi-Fi password containing one of those gets mangled on the router — pick one
+# without them. (Generated secrets — WG keys, admin + Wi-Fi passphrases — are
+# letters+digits only, so they're always safe; this is only about values you enter.)
 # =============================================================================
 
 mesh:
@@ -48,7 +57,7 @@ mesh:
                                  # sits behind your own router (22 isn't forwarded, so SSH stays
                                  # LAN-only). Set false if ether1 ever carries a PUBLIC IP.
   timezone: UTC
-  secrets_file: secrets/example.sops.yaml   # generated (encrypted); gitignored
+  secrets_file: secrets/my-link.sops.yaml   # generated (encrypted); gitignored — match your copy's name
 
 nodes:
   - id: node_hamburg

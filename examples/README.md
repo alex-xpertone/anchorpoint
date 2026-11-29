@@ -12,7 +12,7 @@ can see exactly what the tool generates before you run it.
 
 ## In a real run (how it actually works)
 - `gen-mesh-secrets.py` generates a **unique, random** keypair + admin password + Wi-Fi
-  passphrase per site, stored only in the SOPS-**encrypted** `secrets/<name>.sops.yaml`
+  passphrase per site, stored only in the SOPS-**encrypted** `secrets/my-link.sops.yaml`
   (gitignored — never committed).
 - `render-mesh.py` writes the real per-site config to `deployments/<site>/`: the full
   config as `bootstrap.sensitive.rsc` (**encrypted**), plus a redacted `bootstrap.rsc`
