@@ -40,6 +40,12 @@
 #------------------------------------------------------------------------------
 /interface list add name=WAN comment="mesh"
 /interface list add name=LAN comment="mesh"
+# Hardening: MAC-Telnet, WinBox-over-MAC and MNDP neighbor discovery run BELOW IP, so
+# /ip firewall can't filter them — the allowed-interface-list is the only control. Pin them to
+# LAN so they're unreachable from the ether1/WAN side (recovery still works from a LAN port).
+/tool mac-server set allowed-interface-list=LAN
+/tool mac-server mac-winbox set allowed-interface-list=LAN
+/ip neighbor discovery-settings set discover-interface-list=LAN
 /interface list member add interface=ether1 list=WAN
 /ip dhcp-client add interface=ether1 disabled=no use-peer-dns=no add-default-route=yes default-route-distance=1 comment="WAN uplink (primary)"
 
@@ -102,8 +108,13 @@
 /ip pool add name=pool-local ranges=192.168.10.10-192.168.10.254
 /ip dhcp-server add name=dhcp-local interface=bridge-local address-pool=pool-local disabled=no
 /ip dhcp-server network add address=192.168.10.0/24 gateway=192.168.10.1 dns-server=1.1.1.1,8.8.8.8
+# AP radio: 5 GHz-ax at 20/40/80 MHz, skip the 10-min-CAC (weather-radar) DFS channels for
+# fast, reliable unattended bring-up, and 802.11r off (single AP per site -> no roaming, so FT
+# only hurts client compatibility).
 /interface wifi set wifi1 configuration.mode=ap configuration.ssid="AnchorPoint-HAM" \
-    security.authentication-types=wpa2-psk,wpa3-psk security.passphrase="EXAMPLE-WIFI-PASSPHRASE-PLACEHOLDER-NOT-REAL" disabled=no
+    channel.band=5ghz-ax channel.width=20/40/80mhz channel.skip-dfs-channels=10min-cac \
+    security.authentication-types=wpa2-psk,wpa3-psk security.ft=no security.ft-over-ds=no \
+    security.passphrase="EXAMPLE-WIFI-PASSPHRASE-PLACEHOLDER-NOT-REAL" disabled=no
 /interface bridge port add bridge=bridge-local interface=wifi1
 
 #------------------------------------------------------------------------------
@@ -121,6 +132,7 @@
 # DNS resolves at the EXIT site (correct geo, no local DNS leak).
 /interface wifi add name=vap-barcelona master-interface=wifi1 configuration.mode=ap \
     configuration.ssid="AnchorPoint-BCN" security.authentication-types=wpa2-psk,wpa3-psk \
+    security.ft=no security.ft-over-ds=no \
     security.passphrase="EXAMPLE-WIFI-PASSPHRASE-PLACEHOLDER-NOT-REAL" disabled=no
 /interface bridge port add bridge=bridge-barcelona interface=vap-barcelona
 

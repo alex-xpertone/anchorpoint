@@ -49,6 +49,12 @@
 #------------------------------------------------------------------------------
 /interface list add name=WAN comment="mesh"
 /interface list add name=LAN comment="mesh"
+# Hardening: MAC-Telnet, WinBox-over-MAC and MNDP neighbor discovery run BELOW IP, so
+# /ip firewall can't filter them — the allowed-interface-list is the only control. Pin them to
+# LAN so they're unreachable from the ether1/WAN side (recovery still works from a LAN port).
+/tool mac-server set allowed-interface-list=LAN
+/tool mac-server mac-winbox set allowed-interface-list=LAN
+/ip neighbor discovery-settings set discover-interface-list=LAN
 /interface list member add interface=ether1 list=WAN
 /ip dhcp-client add interface=ether1 disabled=no use-peer-dns=no add-default-route=yes default-route-distance=1 comment="WAN uplink (primary)"
 
@@ -91,7 +97,7 @@
 #    All interfaces share THIS node's single private key (=> one public key).
 #------------------------------------------------------------------------------
 {% for x in node.exits %}
-/interface wireguard add name={{ x.iface }} listen-port={{ x.pair_port }} mtu=1420 \
+/interface wireguard add name={{ x.iface }} listen-port={{ x.pair_port }} mtu={{ mesh.wg_mtu | default(1420) }} \
     private-key="{{ secrets[node.color ~ '_wg_private_key'] }}" comment="tunnel {{ node.color }}<->{{ x.color }}"
 /interface wireguard peers add interface={{ x.iface }} public-key="{{ x.public_key }}" \
     endpoint-address={{ x.ddns }} endpoint-port={{ x.pair_port }} \
@@ -117,8 +123,13 @@
 /ip pool add name=pool-local ranges={{ node.local_gw[:-1] }}10-{{ node.local_gw[:-1] }}254
 /ip dhcp-server add name=dhcp-local interface=bridge-local address-pool=pool-local disabled=no
 /ip dhcp-server network add address={{ node.local_subnet }} gateway={{ node.local_gw }} dns-server={{ dns }}
+# AP radio: 5 GHz-ax at 20/40/80 MHz, skip the 10-min-CAC (weather-radar) DFS channels for
+# fast, reliable unattended bring-up, and 802.11r off (single AP per site -> no roaming, so FT
+# only hurts client compatibility).
 /interface wifi set {{ ap_wifi }} configuration.mode=ap configuration.ssid="{{ node.ssid }}" \
-    security.authentication-types=wpa2-psk,wpa3-psk security.passphrase="{{ secrets[node.color ~ '_wifi_passphrase'] }}" disabled=no
+    channel.band=5ghz-ax channel.width=20/40/80mhz channel.skip-dfs-channels=10min-cac \
+    security.authentication-types=wpa2-psk,wpa3-psk security.ft=no security.ft-over-ds=no \
+    security.passphrase="{{ secrets[node.color ~ '_wifi_passphrase'] }}" disabled=no
 /interface bridge port add bridge=bridge-local interface={{ ap_wifi }}
 
 #------------------------------------------------------------------------------
@@ -137,6 +148,7 @@
 # DNS resolves at the EXIT site (correct geo, no local DNS leak).
 /interface wifi add name={{ x.vap }} master-interface={{ ap_wifi }} configuration.mode=ap \
     configuration.ssid="{{ x.ssid }}" security.authentication-types=wpa2-psk,wpa3-psk \
+    security.ft=no security.ft-over-ds=no \
     security.passphrase="{{ secrets[node.color ~ '_wifi_passphrase'] }}" disabled=no
 /interface bridge port add bridge={{ x.bridge }} interface={{ x.vap }}
 {% endfor %}
@@ -146,7 +158,7 @@
 #     Reuses THIS node's key; each device dials {{ node.ddns }}:{{ node.client_port }}.
 #------------------------------------------------------------------------------
 {% if node.client_peers %}
-/interface wireguard add name=wg-clients listen-port={{ node.client_port }} mtu=1420 \
+/interface wireguard add name=wg-clients listen-port={{ node.client_port }} mtu={{ mesh.wg_mtu | default(1420) }} \
     private-key="{{ secrets[node.color ~ '_wg_private_key'] }}" comment="roaming test clients"
 /ip address add address={{ node.client_gw }}/24 interface=wg-clients
 /interface list member add interface=wg-clients list=LAN
@@ -175,7 +187,7 @@
 # When THIS node is an exit for a remote: remote traffic arrives (src 10.0.80.x)
 # and egresses our WAN masqueraded. Also covers local-network internet.
 /ip firewall nat add chain=srcnat action=masquerade out-interface-list=WAN comment="mesh WAN masquerade"
-/ip firewall mangle add chain=forward action=change-mss new-mss=clamp-to-pmtu passthrough=yes \
+/ip firewall mangle add chain=forward action=change-mss new-mss={{ mesh.wg_mss | default('clamp-to-pmtu') }} passthrough=yes \
     protocol=tcp tcp-flags=syn comment="mesh MSS clamp"
 # FastTrack bypasses policy routing + MSS clamp -> remove it (leak risk). `remove [find]`
 # is a no-op when there's no fasttrack rule, so this is safe with or without defconf.
