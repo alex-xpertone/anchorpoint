@@ -1,36 +1,109 @@
 # AnchorPoint Mesh — {{ mesh.name }}   {# rendered from templates/mesh-diagram.d2.j2 #}
 # Render: scripts/render-diagrams.sh deployments/mesh/architecture.d2
+#
+# House format (XpertOne Diagram Standard). The style classes below are INLINED from
+# standards/diagrams-source/_atlas.d2 so this file renders with a plain `d2` — no import,
+# no external deps. Exact-font parity (Inter + Ubuntu Mono) needs the standards toolchain;
+# d2's default fonts render the same structure very closely.
 
-title: |md
-  # AnchorPoint · {{ nodes|length }}-site link
-  {% if nodes|length == 2 %}point-to-point WireGuard link · {% else %}{{ nodes|length }}-node full WireGuard mesh · {% endif %}overlay {{ mesh.overlay_subnet }} · every node is also an exit
-| {near: top-center}
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 20
+    center: true
+  }
+}
+direction: down
 
-{# node fill: an index-based pastel palette (works for any node identifier) #}
-{% set cycle = ['#d6e4ff', '#d6f5d6', '#ffd6d6', '#fff4c2', '#e8d6ff', '#d6f5f0'] %}
+classes: {
+  atlas:      { style: { fill: "#E4F3EE"; stroke: "#2C7A63"; font-color: "#1F5C4A"; font-size: 14; border-radius: 8 } }
+  node:       { style: { fill: "#EEF1F5"; stroke: "#7A8794"; font-color: "#3A4650"; font-size: 14; border-radius: 8 } }
+  external:   { style: { fill: "#F7EEDD"; stroke: "#A97B32"; font-color: "#7A560F"; font-size: 14; border-radius: 8 } }
+  hero:       { style: { stroke-width: 3; bold: true } }
+  net:        { shape: cloud }
+  zone-atlas: { style: { stroke: "#2C7A63"; font-color: "#1F5C4A"; stroke-dash: 3; stroke-width: 2; border-radius: 10; fill: "#F2F8F5"; font-size: 15; bold: true } }
+  conn:       { style: { stroke: "#6B7885"; stroke-width: 2; font-color: "#6B7885"; font-size: 11 } }
+  aux:        { style: { stroke: "#A6B0BC"; stroke-width: 1; stroke-dash: 4; font-color: "#8A94A0"; font-size: 11 } }
+  active:     { style: { stroke: "#2C7A63"; stroke-width: 3; font-color: "#2C7A63"; font-size: 11 } }
+  title:      { shape: text; style: { font-size: 20; bold: true; font-color: "#3A4650" } }
+}
+
+title: "AnchorPoint — {{ nodes|length }}-site link · each site is a gateway AND an exit for the other · overlay {{ mesh.overlay_subnet }}" { class: title; near: top-center }
+
 {% for n in nodes %}
-{{ n.color }}: {{ n.location }} · {{ n.country }} {
-  style.fill: "{{ cycle[(n.index - 1) % (cycle | length)] }}"
-  id: "{{ n.color | upper }}  (10.0.80.{{ n.index }})"
-  local: "local: {{ n.ssid }}\n192.168.{{ n.index * 10 }}.0/24 · {{ n.local_ethers | join('/') }}"
-  exits: "exit via {{ n.exits | length }} peer(s)\n{{ n.exits | map(attribute='ether') | join(', ') }} + Wi-Fi"
+inet_{{ n.color }}: |`md
+  **Internet · {{ n.location }}**\
+  `EXIT IP: {{ n.location }} ISP`
+`| { class: [external; net] }
+
+{{ n.color }}: {{ n.color | upper }} · {{ n.country }} · OVERLAY {{ n.wg_ip }} {
+  class: zone-atlas
+
+  rt: |`md
+    **AnchorPoint · {{ n.location }}**\
+    `WAN:  ether1 (DHCP)`\
+    `OVL:  {{ n.wg_ip }}/32`\
+    `ROLE: gateway + exit`
+  `| { class: [atlas; hero] }
+
+  loc: |`md
+    **LOCAL network**\
+    `NET:   {{ n.local_subnet }}`\
+    `PORTS: wired {{ n.local_ethers | join('/') }}`\
+    `WIFI:  {{ n.ssid }} -> own WAN`
+  `| { class: node }
+{% for x in n.exits %}
+
+  ex_{{ x.color }}: |`md
+    **EXIT · tunneled -> {{ x.location }}**\
+    `NET:  {{ x.subnet }}`\
+    `VIA:  {{ x.ether }} + Wi-Fi {{ x.ssid }}`\
+    `EXIT: via {{ x.location }} · leak-proof`
+  `| { class: node }
+{% endfor %}
+
+  wd: |`md
+    **netwatch · self-heal**\
+    `PROBE: ping {{ n.exits | map(attribute='remote_wg_ip') | join(', ') }} · 1m/2s`\
+    `P1: re-sync clock (NTP)`\
+    `P2: restart tunnel (wg off/on)`
+  `| { class: node }
 {% if n.client_peers %}
-  clients: "test clients: {{ n.client_peers | map(attribute='name') | join(', ') }}\nwg-clients {{ n.client_subnet }} · UDP {{ n.client_port }}"
+
+  cl: |`md
+    **test clients**\
+    `wg-clients · UDP {{ n.client_port }}`\
+    `{% for c in n.client_peers %}{{ c.name }} {{ c.address }}{{ " · " if not loop.last else "" }}{% endfor %}`\
+    `full tunnel -> exit here`
+  `| { class: node }
+{% endif %}
+
+  loc -> rt: "wired + Wi-Fi (local)" { class: conn }
+{% for x in n.exits %}
+  ex_{{ x.color }} -> rt: "wired + Wi-Fi (exit)" { class: active }
+{% endfor %}
+  wd -> rt: "monitor + heal" { class: aux }
+{% if n.client_peers %}
+  cl -> rt: "iPhone + MacBook" { class: aux }
 {% endif %}
 }
 {% endfor %}
 
-# One WireGuard tunnel per unordered pair (dedupe: this.index < remote.index)
+# ISP uplinks — local internet breaks out at each site's OWN WAN (ether1).
+{% if nodes | length == 2 %}
+inet_{{ nodes[0].color }} -> {{ nodes[0].color }}: "{{ nodes[0].location }} ISP · ether1 WAN · local internet" { class: conn }
+{{ nodes[1].color }} -> inet_{{ nodes[1].color }}: "{{ nodes[1].location }} ISP · ether1 WAN · local internet" { class: conn }
+{% else %}
+{% for n in nodes %}
+{{ n.color }} -> inet_{{ n.color }}: "{{ n.location }} ISP · ether1 WAN · local internet" { class: conn }
+{% endfor %}
+{% endif %}
+
+# WireGuard tunnels — one per unordered pair (both ends forward the UDP port); carries EXIT traffic.
 {% for n in nodes %}
 {% for x in n.exits %}
 {% if n.index < (x.remote_wg_ip.split('.')[-1] | int) %}
-{{ n.color }} <-> {{ x.color }}: "UDP {{ x.pair_port }}" {style.stroke-dash: 3}
+{{ n.color }} <-> {{ x.color }}: "WireGuard tunnel · UDP {{ x.pair_port }} · carries each site's EXIT traffic to the other's WAN" { class: active }
 {% endif %}
 {% endfor %}
 {% endfor %}
-
-note: |md
-  Each edge is a WireGuard tunnel on its own UDP port (both ends forward it).
-  Plug into a node's exit port / join its exit SSID to browse from that country.
-  Each site also serves roaming test clients (iPhone + MacBook) on wg-clients.
-| {near: bottom-center}
