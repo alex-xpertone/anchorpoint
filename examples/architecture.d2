@@ -1,30 +1,134 @@
 # AnchorPoint Mesh — anchorpoint   # Render: scripts/render-diagrams.sh deployments/mesh/architecture.d2
+#
+# House format (XpertOne Diagram Standard). The style classes below are INLINED from
+# standards/diagrams-source/_atlas.d2 so this file renders with a plain `d2` — no import,
+# no external deps. Exact-font parity (Inter + Ubuntu Mono) needs the standards toolchain;
+# d2's default fonts render the same structure very closely.
 
-title: |md
-  # AnchorPoint · 2-site link
-point-to-point WireGuard link · overlay 10.0.80.0/24 · every node is also an exit
-| {near: top-center}
-
-hamburg: Hamburg · DE {
-  style.fill: "#d6e4ff"
-  id: "HAMBURG  (10.0.80.1)"
-  local: "local: AnchorPoint-HAM\n192.168.10.0/24 · ether3/ether4/ether5"
-  exits: "exit via 1 peer(s)\nether2 + Wi-Fi"
-  clients: "test clients: iphone, macbook\nwg-clients 10.0.91.0/24 · UDP 51823"
+vars: {
+  d2-config: {
+    layout-engine: elk
+    pad: 20
+    center: true
+  }
 }
-barcelona: Barcelona · ES {
-  style.fill: "#d6f5d6"
-  id: "BARCELONA  (10.0.80.2)"
-  local: "local: AnchorPoint-BCN\n192.168.20.0/24 · ether3/ether4/ether5"
-  exits: "exit via 1 peer(s)\nether2 + Wi-Fi"
-  clients: "test clients: iphone, macbook\nwg-clients 10.0.92.0/24 · UDP 51823"
+direction: down
+
+classes: {
+  atlas:      { style: { fill: "#E4F3EE"; stroke: "#2C7A63"; font-color: "#1F5C4A"; font-size: 14; border-radius: 8 } }
+  node:       { style: { fill: "#EEF1F5"; stroke: "#7A8794"; font-color: "#3A4650"; font-size: 14; border-radius: 8 } }
+  external:   { style: { fill: "#F7EEDD"; stroke: "#A97B32"; font-color: "#7A560F"; font-size: 14; border-radius: 8 } }
+  hero:       { style: { stroke-width: 3; bold: true } }
+  net:        { shape: cloud }
+  zone-atlas: { style: { stroke: "#2C7A63"; font-color: "#1F5C4A"; stroke-dash: 3; stroke-width: 2; border-radius: 10; fill: "#F2F8F5"; font-size: 15; bold: true } }
+  conn:       { style: { stroke: "#6B7885"; stroke-width: 2; font-color: "#6B7885"; font-size: 11 } }
+  aux:        { style: { stroke: "#A6B0BC"; stroke-width: 1; stroke-dash: 4; font-color: "#8A94A0"; font-size: 11 } }
+  active:     { style: { stroke: "#2C7A63"; stroke-width: 3; font-color: "#2C7A63"; font-size: 11 } }
+  title:      { shape: text; style: { font-size: 20; bold: true; font-color: "#3A4650" } }
 }
 
-# One WireGuard tunnel per unordered pair (dedupe: this.index < remote.index)
-hamburg <-> barcelona: "UDP 51820" {style.stroke-dash: 3}
+title: "AnchorPoint — 2-site link · each site is a gateway AND an exit for the other · overlay 10.0.80.0/24" { class: title; near: top-center }
 
-note: |md
-  Each edge is a WireGuard tunnel on its own UDP port (both ends forward it).
-  Plug into a node's exit port / join its exit SSID to browse from that country.
-  Each site also serves roaming test clients (iPhone + MacBook) on wg-clients.
-| {near: bottom-center}
+inet_hamburg: |`md
+  **Internet · Hamburg**\
+  `EXIT IP: Hamburg ISP`
+`| { class: [external; net] }
+
+hamburg: HAMBURG · DE · OVERLAY 10.0.80.1 {
+  class: zone-atlas
+
+  rt: |`md
+    **AnchorPoint · Hamburg**\
+    `WAN:  ether1 (DHCP)`\
+    `OVL:  10.0.80.1/32`\
+    `ROLE: gateway + exit`
+  `| { class: [atlas; hero] }
+
+  loc: |`md
+    **LOCAL network**\
+    `NET:   192.168.10.0/24`\
+    `PORTS: wired ether3/ether4/ether5`\
+    `WIFI:  AnchorPoint-HAM -> own WAN`
+  `| { class: node }
+
+  ex_barcelona: |`md
+    **EXIT · tunneled -> Barcelona**\
+    `NET:  192.168.11.0/24`\
+    `VIA:  ether2 + Wi-Fi AnchorPoint-BCN`\
+    `EXIT: via Barcelona · leak-proof`
+  `| { class: node }
+
+  wd: |`md
+    **netwatch · self-heal**\
+    `PROBE: ping 10.0.80.2 · 1m/2s`\
+    `P1: re-sync clock (NTP)`\
+    `P2: restart tunnel (wg off/on)`
+  `| { class: node }
+
+  cl: |`md
+    **test clients**\
+    `wg-clients · UDP 51823`\
+    `iphone 10.0.91.2 · macbook 10.0.91.3`\
+    `full tunnel -> exit here`
+  `| { class: node }
+
+  loc -> rt: "wired + Wi-Fi (local)" { class: conn }
+  ex_barcelona -> rt: "wired + Wi-Fi (exit)" { class: active }
+  wd -> rt: "monitor + heal" { class: aux }
+  cl -> rt: "iPhone + MacBook" { class: aux }
+}
+inet_barcelona: |`md
+  **Internet · Barcelona**\
+  `EXIT IP: Barcelona ISP`
+`| { class: [external; net] }
+
+barcelona: BARCELONA · ES · OVERLAY 10.0.80.2 {
+  class: zone-atlas
+
+  rt: |`md
+    **AnchorPoint · Barcelona**\
+    `WAN:  ether1 (DHCP)`\
+    `OVL:  10.0.80.2/32`\
+    `ROLE: gateway + exit`
+  `| { class: [atlas; hero] }
+
+  loc: |`md
+    **LOCAL network**\
+    `NET:   192.168.20.0/24`\
+    `PORTS: wired ether3/ether4/ether5`\
+    `WIFI:  AnchorPoint-BCN -> own WAN`
+  `| { class: node }
+
+  ex_hamburg: |`md
+    **EXIT · tunneled -> Hamburg**\
+    `NET:  192.168.21.0/24`\
+    `VIA:  ether2 + Wi-Fi AnchorPoint-HAM`\
+    `EXIT: via Hamburg · leak-proof`
+  `| { class: node }
+
+  wd: |`md
+    **netwatch · self-heal**\
+    `PROBE: ping 10.0.80.1 · 1m/2s`\
+    `P1: re-sync clock (NTP)`\
+    `P2: restart tunnel (wg off/on)`
+  `| { class: node }
+
+  cl: |`md
+    **test clients**\
+    `wg-clients · UDP 51823`\
+    `iphone 10.0.92.2 · macbook 10.0.92.3`\
+    `full tunnel -> exit here`
+  `| { class: node }
+
+  loc -> rt: "wired + Wi-Fi (local)" { class: conn }
+  ex_hamburg -> rt: "wired + Wi-Fi (exit)" { class: active }
+  wd -> rt: "monitor + heal" { class: aux }
+  cl -> rt: "iPhone + MacBook" { class: aux }
+}
+
+# ISP uplinks — local internet breaks out at each site's OWN WAN (ether1).
+inet_hamburg -> hamburg: "Hamburg ISP · ether1 WAN · local internet" { class: conn }
+barcelona -> inet_barcelona: "Barcelona ISP · ether1 WAN · local internet" { class: conn }
+
+# WireGuard tunnels — one per unordered pair (both ends forward the UDP port); carries EXIT traffic.
+hamburg <-> barcelona: "WireGuard tunnel · UDP 51820 · carries each site's EXIT traffic to the other's WAN" { class: active }
