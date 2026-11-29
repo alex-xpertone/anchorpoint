@@ -83,7 +83,7 @@
 # 3. WIREGUARD — one interface per remote (per-exit; unique UDP port per pair)
 #    All interfaces share THIS node's single private key (=> one public key).
 #------------------------------------------------------------------------------
-/interface wireguard add name=wg-hamburg listen-port=51820 mtu=1420 \
+/interface wireguard add name=wg-hamburg listen-port=51820 mtu=1412 \
     private-key="EXAMPLE-PRIVATE-KEY-PLACEHOLDER-NOT-A-REAL-KEY-DO-NOT-USE" comment="tunnel barcelona<->hamburg"
 /interface wireguard peers add interface=wg-hamburg public-key="EXAMPLE-PUBKEY-hamburg-NOT-A-REAL-KEY" \
     endpoint-address=anchorpoint-hamburg.duckdns.org endpoint-port=51820 \
@@ -140,7 +140,7 @@
 # 5b. ROAMING CLIENTS  (your test devices join wg-clients -> full tunnel, exit HERE)
 #     Reuses THIS node's key; each device dials anchorpoint-barcelona.duckdns.org:51823.
 #------------------------------------------------------------------------------
-/interface wireguard add name=wg-clients listen-port=51823 mtu=1420 \
+/interface wireguard add name=wg-clients listen-port=51823 mtu=1412 \
     private-key="EXAMPLE-PRIVATE-KEY-PLACEHOLDER-NOT-A-REAL-KEY-DO-NOT-USE" comment="roaming test clients"
 /ip address add address=10.0.92.1/24 interface=wg-clients
 /interface list member add interface=wg-clients list=LAN

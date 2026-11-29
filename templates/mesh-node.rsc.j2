@@ -97,7 +97,7 @@
 #    All interfaces share THIS node's single private key (=> one public key).
 #------------------------------------------------------------------------------
 {% for x in node.exits %}
-/interface wireguard add name={{ x.iface }} listen-port={{ x.pair_port }} mtu={{ mesh.wg_mtu | default(1420) }} \
+/interface wireguard add name={{ x.iface }} listen-port={{ x.pair_port }} mtu={{ mesh.wg_mtu | default(1412) }} \
     private-key="{{ secrets[node.color ~ '_wg_private_key'] }}" comment="tunnel {{ node.color }}<->{{ x.color }}"
 /interface wireguard peers add interface={{ x.iface }} public-key="{{ x.public_key }}" \
     endpoint-address={{ x.ddns }} endpoint-port={{ x.pair_port }} \
@@ -158,7 +158,7 @@
 #     Reuses THIS node's key; each device dials {{ node.ddns }}:{{ node.client_port }}.
 #------------------------------------------------------------------------------
 {% if node.client_peers %}
-/interface wireguard add name=wg-clients listen-port={{ node.client_port }} mtu={{ mesh.wg_mtu | default(1420) }} \
+/interface wireguard add name=wg-clients listen-port={{ node.client_port }} mtu={{ mesh.wg_mtu | default(1412) }} \
     private-key="{{ secrets[node.color ~ '_wg_private_key'] }}" comment="roaming test clients"
 /ip address add address={{ node.client_gw }}/24 interface=wg-clients
 /interface list member add interface=wg-clients list=LAN

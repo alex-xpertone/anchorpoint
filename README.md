@@ -120,7 +120,7 @@ day-2 ops — in **[docs/ONBOARDING.md](docs/ONBOARDING.md)**.
 | `wifi_ap_iface` / `wifi_wan_iface` | link | radios for the AnchorPoint SSIDs / the Wi-Fi WAN backup (default `wifi1`=5 GHz, `wifi2`=2.4 GHz on hAP ax2; **swap on ax3**) |
 | `dns_servers` | link | resolver for the router (DuckDNS, tunnel peer names, NTP) **and** handed to clients — default `1.1.1.1,8.8.8.8`; exit clients' DNS then follows the tunnel |
 | `wg_port` | link | the WireGuard UDP port (both ends) |
-| `wg_mtu` | link | WireGuard interface MTU (default 1420). Use **1412** for a PPPoE/DSL WAN (FRITZ!Box etc.) — else large packets blackhole |
+| `wg_mtu` | link | WireGuard interface MTU (default **1412** — safe on PPPoE/DSL *and* Ethernet/fiber). Raise to 1420 only if both WANs are 1500-byte Ethernet/fiber |
 | `wg_mss` | link | TCP MSS clamp for tunneled traffic (default `clamp-to-pmtu`, derived from `wg_mtu`). Set a fixed number (e.g. 1280) only for pathological paths |
 | `duckdns_token` | link | **(mode A, secret)** your DuckDNS account token; `gen-mesh-secrets.py` encrypts it into the bundle and clears it here. Omit if all nodes use mode B |
 | `wg_client_port` | link | UDP port each site serves its roaming test clients on (default 51823) |

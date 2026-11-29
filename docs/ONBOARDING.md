@@ -63,9 +63,9 @@ Edit the two node blocks:
   - *Mode B (own DDNS/static):* set `ddns:` to your name/IP and **remove** `duckdns_subdomain`
     (and `duckdns_token` if no node uses DuckDNS). No device-mode.
 - Set `ssid_suffix:` (its Wi-Fi name = `wifi_ssid_prefix`-`suffix`) and `wg_port:` (the UDP port both ends use).
-- **If any site's WAN is PPPoE/DSL** (FRITZ!Box, most DSL): set `wg_mtu: 1412` (default 1420 is for
-  1500-byte Ethernet/fiber) — otherwise large packets blackhole through the tunnel. Set it mesh-wide,
-  since the usable tunnel MTU is limited by the *smaller* of the two WANs.
+- **MTU:** the default `wg_mtu: 1412` is safe on PPPoE/DSL (FRITZ!Box, most DSL = 1492-byte WAN) *and*
+  Ethernet/fiber. Raise to `1420` only if *both* sites are 1500-byte Ethernet/fiber (minor efficiency
+  gain); the usable tunnel MTU is limited by the *smaller* of the two WANs.
 - *(optional)* **WAN failover:** set each node's `wan_wifi_backup:` to your local router's Wi-Fi
   (`ssid` + `password`) so the site fails over from the `ether1` cable to a 2.4 GHz Wi-Fi uplink
   (`wifi2`) and back. The password is lifted into the bundle like the token. Remove the block for
