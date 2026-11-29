@@ -178,7 +178,6 @@
 /ip firewall filter add chain=input action=accept in-interface-list=LAN comment="mesh: from LAN/tunnel"
 /ip firewall filter add chain=input action=accept protocol=udp dst-port=51820 in-interface-list=WAN comment="WG hamburg<->barcelona"
 /ip firewall filter add chain=input action=accept protocol=udp dst-port=51823 in-interface-list=WAN comment="WG roaming clients"
-/ip firewall filter add chain=input action=accept protocol=tcp dst-port=22 in-interface-list=WAN comment="mgmt SSH on WAN (trusted uplink only)"
 /ip firewall filter add chain=input action=drop in-interface-list=WAN comment="mesh: drop other WAN input"
 
 #------------------------------------------------------------------------------
