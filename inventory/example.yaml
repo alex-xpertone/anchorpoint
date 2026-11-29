@@ -36,6 +36,9 @@
 # A Wi-Fi password containing one of those gets mangled on the router — pick one
 # without them. (Generated secrets — WG keys, admin + Wi-Fi passphrases — are
 # letters+digits only, so they're always safe; this is only about values you enter.)
+# One exception to "type it bare": an ALL-DIGIT password with a LEADING ZERO must be
+# quoted in this file — password: "007" — else YAML reads it as the number 7 and the
+# zero is lost. (Same for any value YAML would treat as a number, e.g. 0x1A.)
 # =============================================================================
 
 mesh:
@@ -53,9 +56,9 @@ mesh:
                                         # Omit entirely if every node uses mode B (own ddns).
   dns_servers: 1.1.1.1,8.8.8.8   # resolver for the router AND handed to clients (so exit
                                  # clients' DNS follows the tunnel). Any public resolver(s).
-  wan_mgmt_ssh: true             # accept SSH (tcp/22) on the WAN port (ether1). OK when the box
-                                 # sits behind your own router (22 isn't forwarded, so SSH stays
-                                 # LAN-only). Set false if ether1 ever carries a PUBLIC IP.
+  wan_mgmt_ssh: false            # accept SSH (tcp/22) on the WAN port (ether1). Default false;
+                                 # set true ONLY when the box sits behind your own router (so 22
+                                 # isn't forwarded and SSH stays LAN-only) — never with a public IP on ether1.
   timezone: UTC
   secrets_file: secrets/my-link.sops.yaml   # generated (encrypted); gitignored — match your copy's name
 
