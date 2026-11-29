@@ -136,9 +136,7 @@
     allowed-address=10.0.91.2/32 persistent-keepalive=25s comment="iphone"
 /interface wireguard peers add interface=wg-clients public-key="EXAMPLE-PUBKEY-hamburg-macbook-NOT-A-REAL-KEY" \
     allowed-address=10.0.91.3/32 persistent-keepalive=25s comment="macbook"
-# accept the clients' WireGuard port on WAN; their traffic egresses via the mesh WAN masquerade (section 7)
-/ip firewall filter add chain=input action=accept protocol=udp dst-port=51823 \
-    in-interface-list=WAN comment="WG roaming clients" place-before=0
+# (the clients' WAN port is accepted in the input firewall, section 8)
 
 #------------------------------------------------------------------------------
 # 6. LEAK-PROOF POLICY ROUTING  (each exit subnet -> its tunnel, NO fallback)
@@ -158,14 +156,30 @@
 /ip firewall nat add chain=srcnat action=masquerade out-interface-list=WAN comment="mesh WAN masquerade"
 /ip firewall mangle add chain=forward action=change-mss new-mss=clamp-to-pmtu passthrough=yes \
     protocol=tcp tcp-flags=syn comment="mesh MSS clamp"
-# FastTrack bypasses policy routing + MSS clamp -> disable it (leak risk).
-/ip firewall filter set [find comment="defconf: fasttrack"] disabled=yes
+# FastTrack bypasses policy routing + MSS clamp -> remove it (leak risk). `remove [find]`
+# is a no-op when there's no fasttrack rule, so this is safe with or without defconf.
+/ip firewall filter remove [find action=fasttrack-connection]
 
 #------------------------------------------------------------------------------
-# 8. FIREWALL INPUT — accept each pair's WireGuard UDP port on WAN
+# 8. INPUT FIREWALL — self-contained (does NOT rely on defconf being present)
+#     We flush the input chain and build our own, so the box is protected whether
+#     or not the factory-default firewall exists. Order matters: accepts first
+#     (established, ICMP, LAN/tunnel, the WireGuard UDP ports on WAN), then drop
+#     everything else from WAN. (No `place-before=0` — that errors on an empty table.)
+#     Management from WAN (ether1): SSH (tcp/22) is accepted only when mesh.wan_mgmt_ssh is
+#     set — fine for a box behind your own router (22 isn't forwarded, so it stays LAN-only).
+#     Otherwise manage from a LAN port (ether3/4/5), its Wi-Fi, or over the tunnel/overlay
+#     (WinBox-MAC always works on a LAN port).
 #------------------------------------------------------------------------------
-/ip firewall filter add chain=input action=accept protocol=udp dst-port=51820 \
-    in-interface-list=WAN comment="WG hamburg<->barcelona" place-before=0
+/ip firewall filter remove [find chain=input]
+/ip firewall filter add chain=input action=accept connection-state=established,related,untracked comment="mesh: established/related"
+/ip firewall filter add chain=input action=drop connection-state=invalid comment="mesh: drop invalid"
+/ip firewall filter add chain=input action=accept protocol=icmp comment="mesh: ICMP"
+/ip firewall filter add chain=input action=accept in-interface-list=LAN comment="mesh: from LAN/tunnel"
+/ip firewall filter add chain=input action=accept protocol=udp dst-port=51820 in-interface-list=WAN comment="WG hamburg<->barcelona"
+/ip firewall filter add chain=input action=accept protocol=udp dst-port=51823 in-interface-list=WAN comment="WG roaming clients"
+/ip firewall filter add chain=input action=accept protocol=tcp dst-port=22 in-interface-list=WAN comment="mgmt SSH on WAN (trusted uplink only)"
+/ip firewall filter add chain=input action=drop in-interface-list=WAN comment="mesh: drop other WAN input"
 
 #------------------------------------------------------------------------------
 # 9. SELF-HEALING WATCHDOG  (per tunnel: fix clock, then bounce if truly dead)
