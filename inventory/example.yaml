@@ -3,7 +3,7 @@
 # =============================================================================
 # This is the SMALL config you hand-write. The generator derives ALL addressing,
 # ports and interfaces, then renders the RouterOS config for every side:
-#   this file --gen-mesh-secrets.py--> secrets/example.sops.yaml (encrypted keys)
+#   this file --gen-mesh-secrets.py--> secrets/my-link.sops.yaml (encrypted keys)
 #             --render-mesh.py-------> deployments/<node>/bootstrap.sensitive.rsc
 #
 # Two locations. Each site has a short identifier (its `color` field — a city name
@@ -48,7 +48,7 @@ mesh:
                                  # sits behind your own router (22 isn't forwarded, so SSH stays
                                  # LAN-only). Set false if ether1 ever carries a PUBLIC IP.
   timezone: UTC
-  secrets_file: secrets/example.sops.yaml   # generated (encrypted); gitignored
+  secrets_file: secrets/my-link.sops.yaml   # generated (encrypted); gitignored — match your copy's name
 
 nodes:
   - id: node_hamburg

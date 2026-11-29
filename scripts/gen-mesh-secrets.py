@@ -18,7 +18,7 @@ Idempotent: existing bundle keys are detected BY NAME (no decryption) and left
 alone unless --rotate <name>. Public keys are (re)written whenever we (re)gen a
 keypair.
 
-  scripts/gen-mesh-secrets.py --inventory inventory/example.yaml   # fill all missing
+  scripts/gen-mesh-secrets.py --inventory inventory/my-link.yaml   # fill all missing
   scripts/gen-mesh-secrets.py --rotate barcelona                   # one node only
   scripts/gen-mesh-secrets.py --list
 

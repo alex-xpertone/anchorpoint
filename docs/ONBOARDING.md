@@ -82,7 +82,7 @@ scripts/gen-mesh-secrets.py --inventory inventory/my-link.yaml           # idemp
 scripts/gen-mesh-secrets.py --inventory inventory/my-link.yaml --list    # inspect
 ```
 Generates each site's keypair (offline X25519), writes **private** keys +
-admin/wifi passwords into `secrets/<name>.sops.yaml` (SOPS-encrypted, gitignored) and
+admin/wifi passwords into `secrets/my-link.sops.yaml` (SOPS-encrypted, gitignored) and
 the **public** keys into the inventory. It also **moves your `duckdns_token` and any
 `wan_wifi_backup` password** from the inventory into the encrypted bundle and blanks them
 there (no plaintext secret is left behind). Re-runs never overwrite; `--rotate <name>`
@@ -200,12 +200,12 @@ can test a site from your own devices — full tunnel, so you exit at that site.
 ## Day-2 operations
 | Task | How |
 |------|-----|
-| Inspect keys | `scripts/gen-mesh-secrets.py --inventory <inv> --list` |
+| Inspect keys | `scripts/gen-mesh-secrets.py --inventory inventory/my-link.yaml --list` |
 | Re-apply / replace a site's config | decrypt the new `bootstrap.sensitive.rsc`, upload it, then on the router: `/system reset-configuration run-after-reset=<file> skip-backup=yes` (keeps defaults → resets + applies cleanly). **On-site only** — a reset drops the link. |
 | Rotate a site's key | `gen-mesh-secrets.py --rotate <name>` → re-render → re-flash **both** sites (each holds the other's public key) |
 | Change a site's DuckDNS name | edit its `duckdns_subdomain:` → re-render → re-flash both sites |
-| Change the DuckDNS token | `sops set secrets/<name>.sops.yaml '["duckdns_token"]' '"<token>"'` → re-render |
-| Edit any secret | `sops secrets/<name>.sops.yaml` |
+| Change the DuckDNS token | `sops set secrets/my-link.sops.yaml '["duckdns_token"]' '"<token>"'` → re-render |
+| Edit any secret | `sops secrets/my-link.sops.yaml` |
 | Add / rotate a test device | edit `mesh.clients` (or `--rotate <site>`) → re-render → re-import the new `clients/<device>.sensitive.conf` |
 
 ---

@@ -20,7 +20,7 @@ interface names, routing table, device identity and secret keys.
 
 ```
 your small config          generate secrets                 render
-inventory/example.yaml ─►  secrets/<name>.sops.yaml    ─►  deployments/<site>/bootstrap.sensitive.rsc
+inventory/my-link.yaml ─►  secrets/my-link.sops.yaml   ─►  deployments/<site>/bootstrap.sensitive.rsc
 (the two sites, port,       (per-site WG keypair + admin       (the RouterOS config for BOTH sides;
  SSIDs, endpoints)           + wifi pw — random, ENCRYPTED)     all addressing derived)
         gen-mesh-secrets.py   (writes public keys back)   render-mesh.py
@@ -169,7 +169,7 @@ Most home/office WANs have a **changing public IP**, so the router keeps a free
   `<duckdns_subdomain>.duckdns.org` — don't set it by hand.
 - The token is a **secret**: `gen-mesh-secrets.py` moves it into the SOPS-encrypted bundle and
   blanks it in the inventory. (Change it later with
-  `sops set secrets/<name>.sops.yaml '["duckdns_token"]' '"<token>"'`.)
+  `sops set secrets/my-link.sops.yaml '["duckdns_token"]' '"<token>"'`.)
 - The config installs a `/system script` + `/system scheduler` that re-publishes the IP
   **every 5 min** (and at boot), outbound — **no port-forward** needed for it.
 
