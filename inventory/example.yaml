@@ -44,6 +44,9 @@ mesh:
                                         # Omit entirely if every node uses mode B (own ddns).
   dns_servers: 1.1.1.1,8.8.8.8   # resolver for the router AND handed to clients (so exit
                                  # clients' DNS follows the tunnel). Any public resolver(s).
+  wan_mgmt_ssh: true             # accept SSH (tcp/22) on the WAN port (ether1). OK when the box
+                                 # sits behind your own router (22 isn't forwarded, so SSH stays
+                                 # LAN-only). Set false if ether1 ever carries a PUBLIC IP.
   timezone: UTC
   secrets_file: secrets/example.sops.yaml   # generated (encrypted); gitignored
 

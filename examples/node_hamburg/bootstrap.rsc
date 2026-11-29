@@ -166,8 +166,10 @@
 #     or not the factory-default firewall exists. Order matters: accepts first
 #     (established, ICMP, LAN/tunnel, the WireGuard UDP ports on WAN), then drop
 #     everything else from WAN. (No `place-before=0` — that errors on an empty table.)
-#     NOTE: management (SSH/WinBox) is NOT accepted from WAN (ether1). Reach the box
-#     from a LAN port (ether3/4/5), its Wi-Fi, or over the tunnel/overlay.
+#     Management from WAN (ether1): SSH (tcp/22) is accepted only when mesh.wan_mgmt_ssh is
+#     set — fine for a box behind your own router (22 isn't forwarded, so it stays LAN-only).
+#     Otherwise manage from a LAN port (ether3/4/5), its Wi-Fi, or over the tunnel/overlay
+#     (WinBox-MAC always works on a LAN port).
 #------------------------------------------------------------------------------
 /ip firewall filter remove [find chain=input]
 /ip firewall filter add chain=input action=accept connection-state=established,related,untracked comment="mesh: established/related"
@@ -176,6 +178,7 @@
 /ip firewall filter add chain=input action=accept in-interface-list=LAN comment="mesh: from LAN/tunnel"
 /ip firewall filter add chain=input action=accept protocol=udp dst-port=51820 in-interface-list=WAN comment="WG hamburg<->barcelona"
 /ip firewall filter add chain=input action=accept protocol=udp dst-port=51823 in-interface-list=WAN comment="WG roaming clients"
+/ip firewall filter add chain=input action=accept protocol=tcp dst-port=22 in-interface-list=WAN comment="mgmt SSH on WAN (trusted uplink only)"
 /ip firewall filter add chain=input action=drop in-interface-list=WAN comment="mesh: drop other WAN input"
 
 #------------------------------------------------------------------------------
