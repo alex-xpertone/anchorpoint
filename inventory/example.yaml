@@ -45,9 +45,9 @@ mesh:
   name: anchorpoint
   overlay_subnet: 10.0.80.0/24
   wg_port: 51820                 # the WireGuard UDP port (both ends)
-  wg_mtu: 1420                   # WireGuard interface MTU. 1420 = standard (1500 Ethernet/fiber
-                                 # WAN). Use 1412 for a PPPoE/DSL uplink (FRITZ!Box & most DSL run
-                                 # a 1492-byte WAN) — otherwise large packets silently blackhole.
+  wg_mtu: 1412                   # WireGuard interface MTU. 1412 = safe default: fits a PPPoE/DSL
+                                 # uplink (FRITZ!Box & most DSL = 1492-byte WAN) AND plain 1500-byte
+                                 # Ethernet/fiber. Raise to 1420 only if BOTH WANs are Ethernet/fiber.
   wg_mss: clamp-to-pmtu          # TCP MSS clamp for tunneled traffic. clamp-to-pmtu derives it from
                                  # wg_mtu (recommended). Set a fixed number (e.g. 1280) only for
                                  # pathological paths (double-NAT / extra encapsulation).
