@@ -238,6 +238,30 @@ that cable/port fails:
 > ⚠ The Wi-Fi **station** syntax (like all the Wi-Fi config) needs validating on your RouterOS
 > build — CHR has no radios, so it can't be tested there.
 
+## Device-mode (RouterOS 7.17+)
+
+Two optional features run an **on-router scheduler**, which RouterOS 7.17+ ships **disabled**
+behind *device-mode*: the **DuckDNS** updater (DNS mode A — needs `scheduler` + `fetch`) and the
+**Wi-Fi WAN failover** controller (needs `scheduler`). Turning device-mode on requires **physical
+access** to the box — it **cannot be done over SSH**. On each router that uses either feature:
+
+```
+/system/device-mode/print                            # show the current flags
+/system/device-mode/update scheduler=yes fetch=yes   # request the change
+```
+
+Then **power-cycle** the box (or tap the **reset/mode button**) within the countdown it prints — a
+soft reboot or an SSH session does **not** confirm it. It is **one-time per box** and **survives
+config resets**, so do it once, before you flash.
+
+- **DNS mode B (your own DDNS) and no Wi-Fi backup?** You don't need device-mode at all — skip it.
+- **No physical access** (a remote site)? Still fine: both device-mode features render **last** in
+  the config, so `/system reset-configuration run-after-reset=<file> skip-backup=yes` installs the
+  whole tunnel / firewall / NAT / routes and only the updater / failover scheduler is skipped — it
+  fails on that one line instead of aborting the script. Enable device-mode later, then re-add just
+  that block. (Without it, DuckDNS won't publish and the Wi-Fi backup stays standby — the box is
+  otherwise fully functional.)
+
 ## What's in git (and what's never)
 
 | Kind | In git? |
