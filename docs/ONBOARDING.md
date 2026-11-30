@@ -66,10 +66,12 @@ Edit the two node blocks:
 - **MTU:** the default `wg_mtu: 1412` is safe on PPPoE/DSL (FRITZ!Box, most DSL = 1492-byte WAN) *and*
   Ethernet/fiber. Raise to `1420` only if *both* sites are 1500-byte Ethernet/fiber (minor efficiency
   gain); the usable tunnel MTU is limited by the *smaller* of the two WANs.
-- *(optional)* **WAN failover:** set each node's `wan_wifi_backup:` to your local router's Wi-Fi
-  (`ssid` + `password`) so the site fails over from the `ether1` cable to a 2.4 GHz Wi-Fi uplink
-  (`wifi2`) and back. The password is lifted into the bundle like the token. Remove the block for
-  wired-only. See [Wi-Fi WAN failover](../README.md#wi-fi-wan-failover-optional).
+- *(optional)* **WAN failover (active/standby):** set each node's `wan_wifi_backup:` to your local
+  router's Wi-Fi (`ssid` + `password`). The backup (`wifi2`) stays **down while `ether1` has link**;
+  a scheduler raises it only when the cable drops — so it's safe even when the backup is the **same
+  router/subnet** as the cable (a parallel route there breaks inbound WireGuard). The password is
+  lifted into the bundle like the token; **needs device-mode `scheduler`** (Phase 5). Remove the
+  block for wired-only. See [Wi-Fi WAN failover](../README.md#wi-fi-wan-failover-optional).
 - Leave `wg_public_key:` and the `clients:` keys as `REPLACE_...` — the generator fills them.
 
 Everything else (subnets, port layout, routes) is **derived** — don't hand-edit.
@@ -123,8 +125,9 @@ syntax on your exact ROS build, and the per-tunnel `src-nat` return path.
 For each of the two sites:
 1. Factory-reset; internet on `ether1`.
 
-   **DuckDNS (mode A) only — enable device-mode first** (needs **physical access**; skip for
-   mode B). RouterOS 7.17+ disables `scheduler` + `fetch` by default, which DuckDNS needs. On
+   **DuckDNS (mode A) or Wi-Fi WAN failover — enable device-mode first** (needs **physical
+   access**; skip if you use neither). RouterOS 7.17+ disables `scheduler` + `fetch` by default:
+   DuckDNS needs both, and the `wan-failover` scheduler (from `wan_wifi_backup`) needs `scheduler`. On
    the router:
    ```
    /system/device-mode/print
@@ -133,7 +136,9 @@ For each of the two sites:
    Then **power-cycle** the box (or tap the reset/mode button) within the countdown to confirm
    — a soft reboot or SSH does **not** count. One-time per box; it survives the config reset in
    the next step. (If you skip it, the DuckDNS section fails — but it's rendered last, so the
-   tunnel/firewall/NAT still apply; just enable device-mode and re-run that block.)
+   tunnel/firewall/NAT still apply; just enable device-mode and re-run that block. The
+   `wan-failover` scheduler likewise won't run, so the Wi-Fi backup stays standby — safe, just no
+   auto-failover until device-mode is on.)
 2. Decrypt its config to a scratch file **outside the repo**:
    ```bash
    sops -d --input-type binary --output-type binary \
