@@ -7,17 +7,17 @@
 | **Router hostname** | `mesh-hamburg` |
 | **Overlay IP** | `10.0.80.1` |
 | **This site's DDNS** | `anchorpoint-hamburg.duckdns.org` |
-| **Admin / Wi-Fi password** | in the SOPS bundle (`hamburg_admin_password`, `hamburg_wifi_passphrase`) |
+| **Admin password** | in the SOPS bundle (`hamburg_admin_password`) — Wi-Fi passwords are per-SSID, see the map below |
 | **WAN backup** | Wi-Fi station on `wifi2` (2.4 GHz) → `HomeWiFi-HAM` — auto-failover if the ether1 cable drops |
 
 ---
 
 ### 🔌 Cable & Wi-Fi map — plug clients in here
-| Port(s) | Wi-Fi SSID | You appear in | Subnet |
-|---|---|---|---|
-| **ether1** | — | *(WAN uplink to the ISP modem)* | — |
-| **ether2** | `AnchorPoint-BCN` | **Barcelona** — via BARCELONA (tunnel) | `192.168.11.0/24` |
-| **ether3/ether4/ether5** | `AnchorPoint-HAM` | **Hamburg** (local ISP) | `192.168.10.0/24` |
+| Port(s) | Wi-Fi SSID | Wi-Fi password (bundle key) | You appear in | Subnet |
+|---|---|---|---|---|
+| **ether1** | — | — | *(WAN uplink to the ISP modem)* | — |
+| **ether2** | `AnchorPoint-BCN` | `barcelona_wifi_passphrase` | **Barcelona** — via BARCELONA (tunnel) | `192.168.11.0/24` |
+| **ether3/ether4/ether5** | `AnchorPoint-HAM` | `hamburg_wifi_passphrase` | **Hamburg** (local ISP) | `192.168.10.0/24` |
 
 > **Roaming test clients:** iphone + macbook connect over WireGuard to this site (`wg-clients` · UDP 51823 · `10.0.91.0/24`) — full tunnel, so they exit in **Hamburg**.
 

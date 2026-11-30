@@ -137,6 +137,8 @@
 /ip dhcp-server network add address=192.168.11.0/24 gateway=192.168.11.1 dns-server=1.1.1.1,8.8.8.8
 # clients here use public DNS straight out — their src is policy-routed into the tunnel, so
 # DNS resolves at the EXIT site (correct geo, no local DNS leak).
+# This VAP broadcasts the REMOTE site's SSID, so it uses the REMOTE site's passphrase
+# (barcelona_wifi_passphrase) — so "AnchorPoint-BCN" has the SAME password at both ends (keyed to the SSID, not the box).
 /interface wifi add name=vap-barcelona master-interface=wifi1 configuration.mode=ap \
     configuration.ssid="AnchorPoint-BCN" security.authentication-types=wpa2-psk,wpa3-psk \
     security.ft=no security.ft-over-ds=no \

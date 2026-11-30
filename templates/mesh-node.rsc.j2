@@ -153,10 +153,12 @@
 /ip dhcp-server network add address={{ x.subnet }} gateway={{ x.gw }} dns-server={{ dns }}
 # clients here use public DNS straight out — their src is policy-routed into the tunnel, so
 # DNS resolves at the EXIT site (correct geo, no local DNS leak).
+# This VAP broadcasts the REMOTE site's SSID, so it uses the REMOTE site's passphrase
+# ({{ x.color }}_wifi_passphrase) — so "{{ x.ssid }}" has the SAME password at both ends (keyed to the SSID, not the box).
 /interface wifi add name={{ x.vap }} master-interface={{ ap_wifi }} configuration.mode=ap \
     configuration.ssid="{{ x.ssid }}" security.authentication-types=wpa2-psk,wpa3-psk \
     security.ft=no security.ft-over-ds=no \
-    security.passphrase="{{ secrets[node.color ~ '_wifi_passphrase'] }}" disabled=no
+    security.passphrase="{{ secrets[x.color ~ '_wifi_passphrase'] }}" disabled=no
 /interface bridge port add bridge={{ x.bridge }} interface={{ x.vap }}
 {% endfor %}
 
