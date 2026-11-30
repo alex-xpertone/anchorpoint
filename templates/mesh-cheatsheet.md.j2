@@ -7,7 +7,7 @@
 | **Router hostname** | `mesh-{{ node.color }}` |
 | **Overlay IP** | `{{ node.wg_ip }}` |
 | **This site's DDNS** | `{{ node.ddns }}` |
-| **Admin / Wi-Fi password** | in the SOPS bundle (`{{ node.color }}_admin_password`, `{{ node.color }}_wifi_passphrase`) |
+| **Admin password** | in the SOPS bundle (`{{ node.color }}_admin_password`) — Wi-Fi passwords are per-SSID, see the map below |
 {% if node.wan_wifi_backup %}
 | **WAN backup** | Wi-Fi station on `{{ mesh.wifi_wan_iface | default('wifi2') }}` (2.4 GHz) → `{{ node.wan_wifi_backup.ssid }}` — auto-failover if the ether1 cable drops |
 {% endif %}
@@ -15,13 +15,13 @@
 ---
 
 ### 🔌 Cable & Wi-Fi map — plug clients in here
-| Port(s) | Wi-Fi SSID | You appear in | Subnet |
-|---|---|---|---|
-| **ether1** | — | *(WAN uplink to the ISP modem)* | — |
+| Port(s) | Wi-Fi SSID | Wi-Fi password (bundle key) | You appear in | Subnet |
+|---|---|---|---|---|
+| **ether1** | — | — | *(WAN uplink to the ISP modem)* | — |
 {% for x in node.exits %}
-| **{{ x.ether }}** | `{{ x.ssid }}` | **{{ x.location }}** — via {{ x.color | upper }} (tunnel) | `{{ x.subnet }}` |
+| **{{ x.ether }}** | `{{ x.ssid }}` | `{{ x.color }}_wifi_passphrase` | **{{ x.location }}** — via {{ x.color | upper }} (tunnel) | `{{ x.subnet }}` |
 {% endfor %}
-| **{{ node.local_ethers | join('/') }}** | `{{ node.ssid }}` | **{{ node.location }}** (local ISP) | `{{ node.local_subnet }}` |
+| **{{ node.local_ethers | join('/') }}** | `{{ node.ssid }}` | `{{ node.color }}_wifi_passphrase` | **{{ node.location }}** (local ISP) | `{{ node.local_subnet }}` |
 {% if node.client_peers %}
 
 > **Roaming test clients:** {{ node.client_peers | map(attribute='name') | join(' + ') }} connect over WireGuard to this site (`wg-clients` · UDP {{ node.client_port }} · `{{ node.client_subnet }}`) — full tunnel, so they exit in **{{ node.location }}**.
