@@ -56,21 +56,30 @@
 /interface bridge port remove [find interface=ether5]
 
 #------------------------------------------------------------------------------
-# 1b. WAN FAILOVER — Wi-Fi uplink backup on wifi2 (2.4 GHz on hAP ax2)
-#     Primary WAN is the ether1 cable (default route distance 1). This joins your
-#     local router's Wi-Fi "HomeWiFi-BCN" as a station and adds a
-#     backup default route (distance 2): if the ether1 link drops, traffic — the
-#     site-to-site tunnel included — fails over to Wi-Fi and back automatically.
-#     The AnchorPoint SSIDs stay on wifi1 (5 GHz), a separate radio, so clients
-#     are unaffected. ⚠ Validate the station syntax on your build (CHR has no radios).
+# 1b. WAN FAILOVER — Wi-Fi uplink backup on wifi2, ACTIVE/STANDBY
+#     Primary WAN is the ether1 cable. The Wi-Fi backup joins "HomeWiFi-BCN"
+#     as a station but is kept DISABLED while ether1 has link — a scheduler brings it UP
+#     only when the ether1 cable/port drops, and takes it back DOWN when ether1 returns.
+#     WHY standby (not a parallel distance-2 route): when the backup is on the SAME upstream
+#     subnet as the cable (e.g. the same router's own Wi-Fi), two live DHCP WANs put TWO
+#     connected routes on that subnet (ECMP) -> replies can leave the wrong interface ->
+#     asymmetric return path that breaks inbound WireGuard. Standby = never any overlap.
+#     Link-based (matches "pull the cable"); if ether1's link stays up but its ISP dies it
+#     won't flip — intended. AnchorPoint SSIDs stay on wifi1 (separate radio).
+#     ⚠ Needs RouterOS device-mode `scheduler` (same as DuckDNS). ⚠ Validate Wi-Fi station
+#     syntax on your build (CHR has no radios).
 #------------------------------------------------------------------------------
 /interface wifi set wifi2 configuration.mode=station \
     configuration.ssid="HomeWiFi-BCN" \
     security.authentication-types=wpa2-psk,wpa3-psk \
-    security.passphrase="EXAMPLE-WIFI-UPLINK-PASSWORD-NOT-REAL" disabled=no
+    security.passphrase="EXAMPLE-WIFI-UPLINK-PASSWORD-NOT-REAL" disabled=yes
 /interface list member add interface=wifi2 list=WAN
 /ip dhcp-client add interface=wifi2 disabled=no use-peer-dns=no \
     add-default-route=yes default-route-distance=2 comment="WAN uplink (Wi-Fi backup)"
+# Standby controller: wifi2 is UP only while ether1 has NO link. Acts on change only.
+/system scheduler add name=wan-failover interval=10s start-time=startup \
+    comment="WAN failover: wifi2 up only when ether1 link is down" \
+    on-event=":if ([/interface get ether1 running]) do={ :if ([/interface wifi get [find default-name=wifi2] disabled] = false) do={ /interface wifi set [find default-name=wifi2] disabled=yes; :log info \"WAN: ether1 link up, wifi2 backup -> standby\" } } else={ :if ([/interface wifi get [find default-name=wifi2] disabled] = true) do={ /interface wifi set [find default-name=wifi2] disabled=no; :log warning \"WAN: ether1 link DOWN, wifi2 backup -> active\" } }"
 
 #------------------------------------------------------------------------------
 # 2. OVERLAY IDENTITY  (stable 10.0.80.x — tunnel source + watchdog target)

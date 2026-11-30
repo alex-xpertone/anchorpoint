@@ -221,11 +221,16 @@ that cable/port fails:
   joins your router on **`wifi2` (2.4 GHz)** in station mode. Separate radios, so your local/exit
   Wi-Fi and the roaming clients are unaffected. (On an **ax3** the radios are swapped — set
   `wifi_ap_iface`/`wifi_wan_iface`; verify with `/interface wifi print`.)
-- **Failover** is by default-route distance: `ether1` = 1 (primary), Wi-Fi = 2 (backup). If the
-  `ether1` link drops, traffic moves to Wi-Fi and back automatically. The WireGuard tunnel roams
-  to the new path and DuckDNS re-publishes the IP within 5 min.
-- **No port-forward** for the backup — it's an outbound station + DHCP client. Best paired with a
-  backup that reaches the **same upstream router** as the cable (seamless, same public IP).
+- **Failover is active/standby, link-based.** The backup stays **disabled** while `ether1` has
+  link; a small `wan-failover` scheduler brings it **up only when the `ether1` cable/port drops**,
+  and back down when it returns — so the two WANs never both hold a route. (A parallel distance-2
+  route would put **two connected routes on one subnet** when the backup shares the cable's upstream
+  → ECMP → asymmetric return path that silently breaks **inbound WireGuard**; standby avoids that.)
+  The tunnel roams to the new path and DuckDNS re-publishes within 5 min. Needs device-mode
+  `scheduler` (same as DuckDNS).
+- **No port-forward** for the backup — it's an outbound station + DHCP client. Works whether the
+  backup is a **separate** uplink (real redundancy) or the **same router's** Wi-Fi (covers a cut
+  cable / dead port only — if that upstream dies, both WANs die, so prefer an independent uplink).
 - The upstream Wi-Fi password is **(secret)** — `gen-mesh-secrets.py` lifts it from the inventory
   into the encrypted bundle and blanks it, exactly like the DuckDNS token. Omit the whole
   `wan_wifi_backup` block for a wired-only site.
