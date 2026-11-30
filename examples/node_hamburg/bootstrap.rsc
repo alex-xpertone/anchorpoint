@@ -76,10 +76,8 @@
 /interface list member add interface=wifi2 list=WAN
 /ip dhcp-client add interface=wifi2 disabled=no use-peer-dns=no \
     add-default-route=yes default-route-distance=2 comment="WAN uplink (Wi-Fi backup)"
-# Standby controller: wifi2 is UP only while ether1 has NO link. Acts on change only.
-/system scheduler add name=wan-failover interval=10s start-time=startup \
-    comment="WAN failover: wifi2 up only when ether1 link is down" \
-    on-event=":if ([/interface get ether1 running]) do={ :if ([/interface wifi get [find default-name=wifi2] disabled] = false) do={ /interface wifi set [find default-name=wifi2] disabled=yes; :log info \"WAN: ether1 link up, wifi2 backup -> standby\" } } else={ :if ([/interface wifi get [find default-name=wifi2] disabled] = true) do={ /interface wifi set [find default-name=wifi2] disabled=no; :log warning \"WAN: ether1 link DOWN, wifi2 backup -> active\" } }"
+# The standby controller that toggles wifi2 is a /system scheduler, rendered LAST
+# (section 11) so a device-mode block on it can't abort the tunnel/firewall/routes above.
 
 #------------------------------------------------------------------------------
 # 2. OVERLAY IDENTITY  (stable 10.0.80.x — tunnel source + watchdog target)
@@ -232,6 +230,21 @@
     on-event="/system script run duckdns-update" comment="DuckDNS refresh (5 min)"
 # (no immediate run here: at provision time the WAN/DNS aren't up yet — the scheduler
 #  runs it at startup and every 5 min once the link is live.)
+
+#------------------------------------------------------------------------------
+# 11. WAN FAILOVER CONTROLLER (scheduler) — the standby brain for section 1b
+#     Enables wifi2 only while ether1 has NO link; disables it when the cable returns
+#     (so the two WANs never both hold a route on one subnet). Acts on change only.
+#     ⚠ REQUIRES device-mode `scheduler` (physical access). Rendered LAST on purpose: if
+#       device-mode is off, this single `add` fails WITHOUT taking the rest of the config with
+#       it — RouterOS aborts a run-after-reset script at the first error, and everything that
+#       matters (overlay, WireGuard, bridges, firewall, NAT, routes, netwatch) is already above.
+#       Without device-mode the Wi-Fi backup simply stays standby: no auto-failover, but the box
+#       is fully functional. (netwatch is NOT device-mode-gated, so the self-heal still applies.)
+#------------------------------------------------------------------------------
+/system scheduler add name=wan-failover interval=10s start-time=startup \
+    comment="WAN failover: wifi2 up only when ether1 link is down" \
+    on-event=":if ([/interface get ether1 running]) do={ :if ([/interface wifi get [find default-name=wifi2] disabled] = false) do={ /interface wifi set [find default-name=wifi2] disabled=yes; :log info \"WAN: ether1 link up, wifi2 backup -> standby\" } } else={ :if ([/interface wifi get [find default-name=wifi2] disabled] = true) do={ /interface wifi set [find default-name=wifi2] disabled=no; :log warning \"WAN: ether1 link DOWN, wifi2 backup -> active\" } }"
 
 # =============================================================================
 # END mesh node hamburg.
